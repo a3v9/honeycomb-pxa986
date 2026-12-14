@@ -1,0 +1,94 @@
+[CENTER][SIZE=6][B][ROM][3.1][GT-I8200] AOSP Honeycomb 3.1 for the Galaxy S3 Mini VE[/B][/SIZE]
+[SIZE=4]The Honeycomb tablet UI on a 4" phone. Because why not.[/SIZE][/CENTER]
+
+[QUOTE][B]Just for fun.[/B] This is a hobby project, made purely for the fun of it and out of curiosity: a 2011 tablet-only Android running on a 2014 phone. It is [B]not[/B] a daily driver. It can't make calls, it gets no security updates, and it is not affiliated with Samsung, Google or the Android-x86 project.
+
+[B]Disclaimer:[/B] Flashing custom firmware can brick your device or erase your data. You do this at your own risk, and I'm not responsible for anything that happens to your phone. [B]Back up your EFS partition[/B] (it holds your IMEI) and make a full TWRP backup first.[/QUOTE]
+
+[SIZE=5][B]What is this?[/B][/SIZE]
+Honeycomb 3.1 (HMJ37) with the [B]stock Honeycomb tablet UI[/B] (Holo, Launcher2, the tablet system bar) running on the GT-I8200.
+
+It's a sister build of my [B]AOSP Honeycomb 3.1 for the SM-T110[/B] (Galaxy Tab 3 Lite). The S3 Mini VE uses the same Marvell PXA986 chip, the same Vivante GC1000 GPU (same driver version) and the same partition layout. So the Honeycomb system is shared, and only the device-specific parts change:
+[LIST]
+[*]I8200 stock kernel and kernel modules
+[*]I8200 sensor and audio drivers, adapted for Honeycomb the same way as on the T110
+[*]I8200 Wi-Fi/Bluetooth firmware (Marvell SD8787)
+[*]boot scripts re-based on the I8200's own
+[/LIST]
+The userspace is the Galaxy Tab 10.1 (GT-P7510) Google Experience 3.1 build. Samsung's leftovers (keyboard, camera, sound pack, wallpapers, SystemUI extras) are removed or replaced with AOSP versions from Honeycomb x86 3.2.2.
+
+[SIZE=5][B]Status[/B][/SIZE]
+[COLOR=#ff8000][B]Experimental / untested:[/B][/COLOR] the shared Honeycomb system is tested on the T110, but this I8200 build is brand new. Reports are very welcome.
+
+[B]Expected to work[/B] (works on the T110 with the same components):
+[LIST]
+[*]Boot, with the stock AOSP boot animation
+[*]GPU acceleration (Vivante GC1000)
+[*]Wi-Fi
+[*]Bluetooth
+[*]Audio through the speaker
+[*]Touchscreen (Atmel mXT224 via the multitouch translator), Menu/Back touch keys, Home key
+[*]adb, enabled by default
+[/LIST]
+
+[B]Not working[/B]
+[LIST]
+[*][B]Calls, SMS, mobile data:[/B] the Honeycomb build is Wi-Fi-only, and the I8200's Android 4.2 modem library doesn't fit it.
+[*]Camera, GPS, FM radio, vibration
+[*]USB OTG
+[*]Hardware video decoding (software codecs only)
+[/LIST]
+
+[B]Good to know[/B]
+[LIST]
+[*][B]Everything is tiny.[/B] Honeycomb 3.1 only has a tablet UI, which needs a screen at least 720 "dp" on its short side. On a 480 px wide phone that means density 106, about half normal size. A higher density in build.prop switches to a phone-style UI instead.
+[*]Portrait is the natural orientation; the UI rotates with the accelerometer.
+[*]It's Android 3.1 from 2011. Most modern apps and websites won't work.
+[/LIST]
+
+[SIZE=5][B]Requirements[/B][/SIZE]
+[LIST]
+[*]Samsung Galaxy S3 Mini VE [B]GT-I8200 / GT-I8200N[/B] ([I]goldenve3g[/I]). The installer refuses other devices, including the SM-T110.
+[*]TWRP for the I8200. The installer checks that the recovery reports [I]goldenve[/I] or [I]I8200[/I] as the device.
+[/LIST]
+
+[SIZE=5][B]Installation[/B][/SIZE]
+[LIST=1]
+[*]Boot into TWRP. [B]Back up EFS[/B], then make a full backup.
+[*][B]Wipe > Format Data[/B]. Data from Android 4.2 won't work with 3.1. This erases internal storage, so copy your files off first.
+[*]Install [B]AOSP-HC3.1-GT-I8200-v1.zip[/B]. It wipes and refills /system (ext4), flashes the boot image and clears the Dalvik cache.
+[*]Reboot. [B]The first boot takes about 3-5 minutes[/B].
+[/LIST]
+To go back: restore your TWRP backup, or flash stock firmware with Odin.
+
+[SIZE=5][B]Download[/B][/SIZE]
+[B]AOSP-HC3.1-GT-I8200-v1.zip[/B] (150 MB): [URL=https://github.com/a3v9/honeycomb-pxa986/releases/download/i8200-v1/AOSP-HC3.1-GT-I8200-v1.zip]Download[/URL]
+SHA-256: [CODE]4246a8017dce2d6cbf8f1fcde6f49e3eb831d476c1342b2252bcdbb56c8d2ed0[/CODE]
+Build scripts: [URL=https://github.com/a3v9/honeycomb-pxa986]GitHub[/URL]
+
+[SIZE=5][B]How it's put together[/B][/SIZE]
+[SPOILER="Technical details"]
+[LIST]
+[*][B]Kernel:[/B] GT-I8200N stock 3.4.5 (I8200NXXUAOC1) with its own modules. The Honeycomb boot scripts come from the T110 port, and the port's edits are re-applied to the I8200's own [I]init.rc[/I]/[I]init.pxa988.rc[/I] with a three-way patch.
+[*][B]Sensors, audio HAL, audio paths, sound booster:[/B] I8200 blobs. Their dependency on [I]libstdc++.so[/I] is renamed to [I]libhcshim.so[/I], a small shim providing the newer bionic/cutils functions the Android 4.2 blobs expect. Each change is a few bytes, in place.
+[*][B]GPU:[/B] the T110 port's Vivante stack, which uses the same driver version (4.6.9:4651) as the I8200 kernel's GPU module.
+[*][B]Bluetooth:[/B] Marvell's driver only exposes a character device, so a small VHCI module plus a userspace bridge make it look like a normal HCI adapter to BlueZ.
+[*][B]Touch:[/B] a small daemon translates multitouch protocol B to protocol A for Honeycomb's input stack.
+[*]Every library passes a dynamic-link check against the 3.1 userspace.
+[/LIST]
+[/SPOILER]
+
+[SIZE=5][B]Credits[/B][/SIZE]
+[LIST]
+[*]Google and the Android Open Source Project, for Honeycomb
+[*]Samsung, for the GT-P7510 Google Experience build and the GT-I8200 kernel and firmware
+[*]The [URL=https://www.android-x86.org]Android-x86 project[/URL], for the Honeycomb x86 3.2.2 build the AOSP sounds and wallpapers come from
+[*]The SM-T110 Honeycomb ports, for the PXA986 hardware layer
+[/LIST]
+
+[SIZE=5][B]Bug reports[/B][/SIZE]
+It's a hobby project, so fixes come when (and if) I get to them. A log makes a huge difference:
+[CODE]adb logcat -d -v time > logcat.txt[/CODE]
+Please attach it along with what you were doing when it happened.
+
+[CENTER][B]Enjoy a tablet OS on your phone![/B][/CENTER]

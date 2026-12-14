@@ -1,0 +1,133 @@
+[CENTER][SIZE=6][B][ROM][3.1][SM-T110] AOSP Honeycomb 3.1 for the Galaxy Tab 3 Lite[/B][/SIZE]
+[SIZE=4]Stock Honeycomb tablet UI on the SM-T110, with GPU acceleration[/SIZE][/CENTER]
+
+[QUOTE][B]Just for fun.[/B] This is a hobby project, made for the fun of it and out of curiosity about running Honeycomb on hardware it was never meant for. It is [B]not[/B] a daily driver, it gets no security updates, and it is not affiliated with Samsung, Google or the Android-x86 project.
+
+[B]Disclaimer:[/B] Flashing custom firmware can brick your device or erase your data. You do this at your own risk, and I'm not responsible for anything that happens to your tablet. Make a full TWRP backup first.[/QUOTE]
+
+[SIZE=5][B]What is this?[/B][/SIZE]
+Honeycomb 3.1 (HMJ37) running on the SM-T110 with the [B]stock Honeycomb tablet UI[/B]: Holo theme, Launcher2, the tablet system bar and Google's Honeycomb keyboard. No TouchWiz.
+
+It follows my earlier [I]P6200 to T110[/I] Honeycomb 3.2 port, which used Samsung's TouchWiz build. This version swaps that userspace for the Galaxy Tab 10.1 (GT-P7510) Google I/O / "Google Experience" 3.1 build, and keeps the T110 kernel and hardware layer from the 3.2 port.
+
+The Google Experience build turned out to be less "pure" than expected. Samsung left its own sound pack, keyboard, camera, account app, wallpapers and some SystemUI extras in it. Those have been removed or replaced with AOSP versions where that could be done safely. AOSP assets come from Honeycomb x86 3.2.2.
+
+[SIZE=5][B]What works[/B][/SIZE]
+[LIST]
+[*]Boot, with the stock AOSP boot animation
+[*][B]GPU acceleration[/B] from the first boot (Vivante GC1000 via the T110's Marvell EGL/gralloc)
+[*]Wi-Fi
+[*]Bluetooth (scanning, pairing, file transfer)
+[*]Audio
+[*]Touchscreen and auto-rotation (landscape by default)
+[*]The Google apps that came with the 3.1 build are included (Market, Gmail, Maps, YouTube...). Most of their servers no longer support Honeycomb.
+[*]adb, enabled by default. You can turn it off in Settings > Applications > Development.
+[/LIST]
+
+[SIZE=5][B]What doesn't work / known issues[/B][/SIZE]
+[LIST]
+[*][B]Camera:[/B] not available. Honeycomb's camera service can't drive the T110's Android 4.2 camera HAL, so a stub reports zero cameras.
+[*][B]GPS:[/B] not available (no Honeycomb GPS HAL for this chip).
+[*][B]microSD:[/B] configured, but untested. Honeycomb 3.1 only really knows one storage volume. Internal storage works.
+[*][B]USB OTG:[/B] not working.
+[*][B]Hardware video decoding:[/B] none. Video plays through software codecs.
+[*][B]Screen density is 133.[/B] Honeycomb 3.1 only has a tablet UI, and 133 is the highest density that keeps it on a 1024x600 screen. Above that, it falls back to the phone-style UI. Things are a bit small on a 7" screen; that's the price of Honeycomb.
+[*]Some Samsung code is still in place: the lockscreen code and Samsung's gallery, which the lockscreen and framework call directly. Samsung's quick-settings toggles, mini-apps tray and screenshot button are hidden, not removed.
+[*]It's Android 3.1 from 2011. Most modern apps and websites won't work.
+[/LIST]
+
+[SIZE=5][B]Requirements[/B][/SIZE]
+[LIST]
+[*]Samsung Galaxy Tab 3 Lite [B]SM-T110[/B] (Wi-Fi). The installer refuses other devices.
+[*]TWRP (tested with TWRP 3.6.2_9-0)
+[/LIST]
+
+[SIZE=5][B]Installation[/B][/SIZE]
+[LIST=1]
+[*]Boot into TWRP and make a [B]full backup[/B].
+[*][B]Wipe > Format Data[/B]. Data from Android 4.2 or any other ROM won't work with 3.1. This erases internal storage, so copy your files off first.
+[*]Install [B]AOSP-HC3.1-SM-T110-v8.zip[/B]. The installer wipes and refills /system (ext4), flashes the boot image and clears the Dalvik cache.
+[*]Reboot. [B]The first boot takes about 3-5 minutes[/B].
+[/LIST]
+Updating from an earlier version of this ROM? You can flash over it without wiping.
+
+[SIZE=5][B]Download[/B][/SIZE]
+[B]AOSP-HC3.1-SM-T110-v8.zip[/B] (150 MB): [URL=PUT-YOUR-LINK-HERE]Download[/URL]
+SHA-256: [CODE]6fd772308beb4225c315203509ecbba538f591fedcf4ee652715c358abfbdf5b[/CODE]
+
+[SIZE=5][B]How it's put together[/B][/SIZE]
+[SPOILER="Technical details"]
+[LIST]
+[*][B]Kernel and ramdisk:[/B] the SM-T110 stock kernel (3.4) with the Android 4.2 init, plus Honeycomb glue scripts from the P6200-to-T110 port.
+[*][B]Userspace:[/B] GT-P7510 HMJ37 (UEKF3) "Google Experience" build. Tegra/Nvidia, Broadcom and factory/test components are removed.
+[*][B]Hardware layer from the 3.2 port:[/B]
+[LIST]
+[*]Vivante GPU stack (libEGL/GLES_MRVL, libGAL, gralloc.mrvl) with a small compatibility shim
+[*]audio.primary.mrvl behind a Honeycomb AudioHardwareInterface bridge
+[*]sensors and lights
+[*]Marvell SD8777 Wi-Fi and Bluetooth, through a VHCI bridge for BT
+[*]small helper daemons for screen power, touchscreen protocol translation and the adb toggle
+[/LIST]
+[*][B]Bluetooth:[/B] uses the P6200 BlueZ build. The P7510 bluetoothd crashed system_server on this hardware (an empty adapter UUID list hits an unchecked null in Samsung's BluetoothService).
+[*][B]DHCP:[/B] the 3.1 network library starts DHCP Gingerbread-style ([I]dhcpcd:wlan0[/I]), so the ramdisk defines that service.
+[*][B]De-Samsunging:[/B]
+[LIST]
+[*]Samsung's TW_*.ogg UI sounds now carry the AOSP sounds for the same events, or silence where AOSP plays none.
+[*]Wallpapers are the AOSP/Google Honeycomb set (default: the blue "glowy hex").
+[*]The Settings media-volume preview is AOSP's.
+[*]Samsung's SystemUI extras are shrunk to 0 size in their layouts.
+[/LIST]
+[*]Every library passes a dynamic-link check against the 3.1 userspace.
+[/LIST]
+[/SPOILER]
+
+[SIZE=5][B]Changelog[/B][/SIZE]
+[SPOILER="Changelog"]
+[B]v8[/B]
+[LIST]
+[*]Hidden Samsung SystemUI extras: screenshot button, mini-apps tray handle and quick-settings toggle row
+[/LIST]
+[B]v7[/B]
+[LIST]
+[*]Density 133, the largest that keeps the Honeycomb tablet UI
+[/LIST]
+[B]v5 / v6[/B]
+[LIST]
+[*]Fixed Wi-Fi getting stuck on "Obtaining IP address"
+[*]AOSP media-volume preview sound
+[*]Density experiments (120, 140)
+[/LIST]
+[B]v4[/B]
+[LIST]
+[*]Fixed a system_server crash loop when Bluetooth is on (switched to the P6200 BlueZ stack)
+[/LIST]
+[B]v3[/B]
+[LIST]
+[*]AOSP UI sounds and wallpapers from Honeycomb x86 3.2.2
+[/LIST]
+[B]v2[/B]
+[LIST]
+[*]Boot animation no longer loops forever on top of the UI
+[*]adb on by default
+[*]Removed Samsung keyboard, camera, account and secret-code apps
+[/LIST]
+[B]v1[/B]
+[LIST]
+[*]First release
+[/LIST]
+[/SPOILER]
+
+[SIZE=5][B]Credits[/B][/SIZE]
+[LIST]
+[*]Google and the Android Open Source Project, for Honeycomb
+[*]Samsung, for the GT-P7510 Google Experience build and the SM-T110 kernel and firmware
+[*]The [URL=https://www.android-x86.org]Android-x86 project[/URL], for the Honeycomb x86 3.2.2 build the AOSP sounds and wallpapers come from
+[*]The P6200-to-T110 Honeycomb 3.2 port, for the T110 hardware layer
+[/LIST]
+
+[SIZE=5][B]Bug reports[/B][/SIZE]
+Remember this is a hobby project, so fixes come when (and if) I get to them. If something breaks, a log helps a lot:
+[CODE]adb logcat -d -v time > logcat.txt[/CODE]
+Please attach it along with what you were doing when it happened.
+
+[CENTER][B]Have fun with a bit of 2011 on your Tab 3 Lite![/B][/CENTER]

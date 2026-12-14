@@ -1,0 +1,10 @@
+# firmware inputs, extracted trees and build output never go in the repo
+/in
+/work
+/build
+/release
+/toolchain
+__pycache__/
+*.zip
+*.img
+*.tar
